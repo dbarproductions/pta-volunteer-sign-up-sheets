@@ -724,7 +724,7 @@
                 .unique()
                 .each( function ( d ) {
                     if('' !== d) {
-                        select.append( $('<option value="'+d+'">'+d+'</option>') );
+                        select.append( $( '<option>' ).val( d ).text( d ) ); // .text() never parses HTML (XSS fix)
                     }
                 } );
         } );

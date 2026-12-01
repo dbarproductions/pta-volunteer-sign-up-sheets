@@ -142,6 +142,14 @@ function pta_sus_check_allowed_text($text) {
     // Normalize spaces before comparison
     $text = preg_replace('/\s+/', ' ', trim($text));
 
+    // Reject HTML character references (e.g. &lt; &#60; &#x3c; or the legacy no-semicolon &lt).
+    // sanitize_text_field() leaves these untouched, but browsers and JS libraries can decode them
+    // back into markup, which allowed stored XSS. A bare ampersand ("Smith & Jones", "AT&T") is still allowed.
+    // @since 6.7.3
+    if (preg_match('/&(?:#x?[0-9a-f]+|[a-z][a-z0-9]*;|lt|gt)/i', $text)) {
+        return false;
+    }
+
     // Compare against sanitized version
     $sanitized = sanitize_text_field($text);
 

@@ -7,7 +7,7 @@ Requires PHP: 7.4
 Tested up to: 7.1.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
-Stable tag: 6.7.2
+Stable tag: 6.7.3
 
 Easily create and manage sign-up sheets for activities and events, while protecting the privacy of the volunteers' personal information.
 
@@ -65,6 +65,11 @@ Please submit feature requests here (not in the support forum):
 https://stephensherrardplugins.com/support/forum/feature-requests/pta-volunteer-sign-up-sheet-feature-requests/
 
 == Changelog ==
+= 6.7.3 =
+* Security: Fixed a stored cross-site scripting (XSS) vulnerability. A volunteer could enter a name containing HTML character references (such as "&lt;" and "&gt;") that passed sign-up validation. On the admin View Sign-ups page, the column filter dropdowns decoded that text and inserted it as HTML, so script could run in an administrator's browser. The filter dropdown options are now built as plain text, and sign-up text fields (first name, last name, item details) now reject HTML character references. A plain ampersand (e.g. "Smith & Jones") is still allowed. Thanks to Patchstack and the researcher who responsibly reported this issue.
+* Fix: When upgrading from a 5.x version, the first admin page load after the update could hide some Sign-up Sheets menu items and existing sheets until the page was refreshed, because new capabilities added by the upgrade were not applied to the current user until the next page load. They now apply immediately.
+* Tested with PHP 8.5.10 and WordPress 7.1.5
+
 = 6.7.2 =
 * Security: Guest validation cookie is now signed. The "pta_sus_validated_user" cookie used to remember a validated guest volunteer (when Enable Validation is on) was not signed, so someone who knew a guest volunteer's first name, last name and email could forge it to view and clear that volunteer's signups. The cookie is now HMAC-signed with the site's secret salt and includes a signed expiration time, and is verified wherever it is read. Guest volunteers who are currently validated will need to validate again once after updating. Thanks to the researcher who responsibly reported this issue.
 * Tested with PHP 8.5.10 and WordPress 7.1.4

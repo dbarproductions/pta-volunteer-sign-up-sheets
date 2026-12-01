@@ -3,7 +3,7 @@
 Plugin Name: Volunteer Sign Up Sheets
 Plugin URI: https://stephensherrardplugins.com/plugins/pta-volunteer-sign-up-sheets/
 Description: Volunteer Sign Up Sheets and Management from Stephen Sherrard Plugins
-Version: 6.7.2
+Version: 6.7.3
 Author: Stephen Sherrard
 Author URI: https://stephensherrardplugins.com
 License: GPLv2 or later
@@ -20,7 +20,7 @@ if (!defined('PTA_VOLUNTEER_SUS_VERSION_KEY'))
     define('PTA_VOLUNTEER_SUS_VERSION_KEY', 'pta_volunteer_sus_version');
 
 if (!defined('PTA_VOLUNTEER_SUS_VERSION_NUM'))
-    define('PTA_VOLUNTEER_SUS_VERSION_NUM', '6.7.2');
+    define('PTA_VOLUNTEER_SUS_VERSION_NUM', '6.7.3');
 
 if (!defined('PTA_VOLUNTEER_SUS_DIR'))
 	define('PTA_VOLUNTEER_SUS_DIR', plugin_dir_path( __FILE__ ) );
@@ -444,6 +444,15 @@ class PTA_Sign_Up_Sheet {
         // Check our database version and run upgrades if needed
         if ( PTA_SUS_Activation::needs_upgrade() ) {
             PTA_SUS_Activation::run_upgrades();
+
+            // Upgrades can add capabilities to roles (e.g. manage_others_signup_sheets in 6.1.0), but the
+            // current user's capabilities were already loaded before 'init'. Recalculate them so the
+            // request that runs the upgrade shows all menus and sheets (not just after a refresh).
+            // @since 6.7.3
+            $current_user = wp_get_current_user();
+            if ( $current_user && $current_user->exists() ) {
+                $current_user->get_role_caps();
+            }
         }
 
         // Check if options need upgrading (new options added during plugin upgrade)
