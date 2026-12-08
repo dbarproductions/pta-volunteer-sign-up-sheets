@@ -145,6 +145,10 @@ Contributions are welcome! This plugin has been serving the volunteer community 
 - [Support Forums](https://stephensherrardplugins.com/support/)
 
 ## Changelog
+### 6.7.4
+- Security: Fixed a broken access control issue in the public signup form. The form's hidden user ID could be changed by the person submitting it, so a visitor who was not logged in could attach a signup to another user's account and fill in that user's empty first name, last name and phone fields. A submitted user ID is now only accepted from users who can sign up other people (live search), and signup form data is only saved to a user's profile for the logged-in user's own account or an account the current user is allowed to edit. Thanks to Wordfence and the researcher who responsibly reported this issue.
+- New filter: `pta_sus_can_update_user_meta` - controls whether signup form data may be saved to a user's profile.
+
 ### 6.7.3
 - Security: Fixed a stored cross-site scripting (XSS) vulnerability. A volunteer could enter a name containing HTML character references (such as `&lt;` and `&gt;`) that passed sign-up validation. On the admin View Sign-ups page, the column filter dropdowns decoded that text and inserted it as HTML, so script could run in an administrator's browser. The filter dropdown options are now built as plain text, and sign-up text fields (first name, last name, item details) now reject HTML character references. A plain ampersand (e.g. "Smith & Jones") is still allowed. Thanks to Patchstack and the researcher who responsibly reported this issue.
 - Fix: When upgrading from a 5.x version, the first admin page load after the update could hide some Sign-up Sheets menu items and existing sheets until the page was refreshed, because new capabilities added by the upgrade were not applied to the current user until the next page load. They now apply immediately.

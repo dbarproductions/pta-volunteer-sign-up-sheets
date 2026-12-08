@@ -671,6 +671,10 @@ class PTA_SUS_Public {
 	 * @see pta_sus_add_signup()
 	 */
 	public function add_signup($posted, $signup_task_id, $redirect = true, $task = false, $sheet = false) {
+		// Public entry point for the signup form and for extensions (Calendar, Customizer, Waitlists via the
+		// database bypass hook): never trust a submitted user ID unless the submitter may sign up other people.
+		// @since 6.7.4
+		$posted['signup_user_id'] = pta_sus_sanitize_posted_user_id( $posted['signup_user_id'] ?? 0 );
 		$validate_signups =  $this->validation_enabled && isset($this->validation_options['enable_signup_validation']) && $this->validation_options['enable_signup_validation'];
 		$posted['signup_validated'] = $validate_signups ? $this->volunteer->is_validated() : 1;
 		$needs_validation = ($this->validation_enabled && $validate_signups && !$this->volunteer->is_validated());
@@ -786,6 +790,8 @@ class PTA_SUS_Public {
 	
 	        // Give other plugins a chance to modify signup data
 	        $posted = apply_filters('pta_sus_signup_posted_values', $_POST);
+	        // Never trust a submitted user ID unless the submitter may sign up other people (@since 6.7.4)
+	        $posted['signup_user_id'] = pta_sus_sanitize_posted_user_id( $posted['signup_user_id'] ?? 0 );
 
 	        $this->validate_signup_form_fields($posted);
 			$signup_task_id = $posted['signup_task_id'];

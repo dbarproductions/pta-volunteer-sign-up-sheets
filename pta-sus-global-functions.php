@@ -1330,6 +1330,49 @@ function pta_sus_resolve_user_id( $user_id, $email = '' ) {
 }
 
 /**
+ * Sanitize a user ID that came from a submitted public signup form.
+ *
+ * The form's hidden signup_user_id field can be changed by whoever submits it, so it is only
+ * trusted from users who are allowed to sign up other people (live search requires
+ * manage_signup_sheets). Any other logged-in user always gets their own ID, and a visitor who
+ * is not logged in always gets 0 (pta_sus_resolve_user_id() may still link the signup to an
+ * account by email, but see pta_sus_can_update_user_meta() for what that allows).
+ *
+ * Use this at request boundaries only. Code that passes a user ID loaded from the database
+ * (e.g. waitlist promotion) must not run it through this function.
+ *
+ * @since 6.7.4
+ * @param int|string $posted_user_id The submitted signup_user_id value.
+ * @return int Safe user ID: the posted ID for sheet managers, otherwise the current user's ID (0 for visitors).
+ */
+function pta_sus_sanitize_posted_user_id( $posted_user_id ) {
+	if ( current_user_can( 'manage_signup_sheets' ) ) {
+		return absint( $posted_user_id );
+	}
+	return get_current_user_id();
+}
+
+/**
+ * Whether the current request may write signup form data into a WordPress user's profile (user meta).
+ *
+ * Allowed only for the logged-in user's own account, or when the current user can edit that account
+ * (e.g. an administrator signing someone up). Guest signups that are linked to an account by email
+ * never write to that account's user meta.
+ *
+ * @since 6.7.4
+ * @param int $user_id The WordPress user ID the signup belongs to.
+ * @return bool
+ */
+function pta_sus_can_update_user_meta( $user_id ) {
+	$user_id = absint( $user_id );
+	if ( $user_id < 1 ) {
+		return false;
+	}
+	$allowed = ( get_current_user_id() === $user_id ) || current_user_can( 'edit_user', $user_id );
+	return (bool) apply_filters( 'pta_sus_can_update_user_meta', $allowed, $user_id );
+}
+
+/**
  * Add a new signup from prefixed form fields
  * Handles cleaning of prefixed field names, user ID logic, user meta updates, and availability checking
  * Creates a new signup using the class object
@@ -1375,8 +1418,9 @@ function pta_sus_add_signup($prefixed_fields, $task_id, $task = false) {
 	// Resolve user_id using shared helper (handles autocomplete, admin-for-guest, guest-with-account, etc.)
 	$clean_fields['user_id'] = pta_sus_resolve_user_id( $clean_fields['user_id'] ?? 0, $clean_fields['email'] ?? '' );
 	
-	// If we have a user_id, check to see if their meta fields are empty and update them so they can be pre-filled for future signups
-    if (!empty($clean_fields['user_id'])) {
+	// If we have a user_id, check to see if their meta fields are empty and update them so they can be pre-filled for future signups.
+	// Only for the current user's own account, or one the current user may edit (@since 6.7.4).
+    if (!empty($clean_fields['user_id']) && pta_sus_can_update_user_meta($clean_fields['user_id'])) {
 		$user = get_user_by('id', $clean_fields['user_id']);
 		if ($user) {
 			if (empty($user->first_name) && !empty($clean_fields['firstname'])) {
